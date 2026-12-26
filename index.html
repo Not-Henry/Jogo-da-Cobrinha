@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jogo da Cobrinha</title>
+<style>
+  body { margin: 0; padding: 16px; font-family: Arial, sans-serif; text-align: center; background: #fff; color: #222; }
+  canvas { display: block; box-sizing: border-box; margin: 12px auto; width: 100%; max-width: min(400px, 60vh); border: 3px solid #222; touch-action: none; }
+  button { padding: 8px 24px; font-size: 1rem; background: #222; color: #fff; border: 0; cursor: pointer; }
+  #aviso { min-height: 1.2em; }
+</style>
+</head>
+<body>
+  <h1>Jogo da Cobrinha</h1>
+  <p>Pontos: <b id="pontos">0</b> | Recorde: <b id="recorde">0</b></p>
+  <p id="aviso">Aperte Jogar para começar.</p>
+  <canvas id="jogo" width="400" height="400"></canvas>
+  <button id="botao">Jogar</button>
+  <p>Setas ou WASD para mover, espaço para pausar. No celular, deslize o dedo.</p>
+
+<script>
+const $ = id => document.getElementById(id);
+const cv = $('jogo'), ctx = cv.getContext('2d');
+const N = 20, C = 20;   // 20x20 casas de 20 pixels
+let cobra, dir, fila, maca, pontos, timer, estado = 'parado', recorde = 0;
+try { recorde = Number(localStorage.getItem('cobrinha-recorde')) || 0; } catch (e) {}
+
+const igual = (a, b) => a.x === b.x && a.y === b.y;
+
+function novaMaca() {
+  const livres = [];
+  for (let x = 0; x < N; x++)
+    for (let y = 0; y < N; y++)
+      if (!cobra.some(p => p.x === x && p.y === y)) livres.push({ x, y });
+  return livres[Math.floor(Math.random() * livres.length)];
+}
+
+function quadrado(p, cor) {
+  ctx.fillStyle = cor;
+  ctx.fillRect(p.x * C + 1, p.y * C + 1, C - 2, C - 2);
+}
+
+function desenhar() {
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  if (maca) quadrado(maca, '#c0392b');
+  cobra.forEach((p, i) => quadrado(p, i === 0 ? '#000' : '#555'));
+}
+
+function placar() {
+  $('pontos').textContent = pontos;
+  $('recorde').textContent = recorde;
+}
+
+function reiniciar() {
+  cobra = [{ x: 6, y: 10 }, { x: 5, y: 10 }, { x: 4, y: 10 }];
+  dir = { x: 1, y: 0 };
+  fila = [];
+  pontos = 0;
+  maca = novaMaca();
+  placar();
+  desenhar();
+}
+
+function mudarEstado(novo, aviso, botao) {
+  estado = novo;
+  $('aviso').textContent = aviso;
+  $('botao').textContent = botao;
+}
+
+function terminar(mensagem) {
+  clearTimeout(timer);
+  mudarEstado('parado', mensagem, 'Jogar de novo');
+}
+
+function passo() {
+  dir = fila.shift() || dir;
+  const cabeca = { x: cobra[0].x + dir.x, y: cobra[0].y + dir.y };
+  const comeu = igual(cabeca, maca);
+  const corpo = comeu ? cobra : cobra.slice(0, -1);
+  const fora = cabeca.x < 0 || cabeca.y < 0 || cabeca.x >= N || cabeca.y >= N;
+  if (fora || corpo.some(p => igual(p, cabeca))) return terminar('Fim de jogo!');
+
+  cobra.unshift(cabeca);
+  if (comeu) {
+    pontos += 10;
+    if (pontos > recorde) {
+      recorde = pontos;
+      try { localStorage.setItem('cobrinha-recorde', recorde); } catch (e) {}
+    }
+    maca = novaMaca();
+    placar();
+  } else {
+    cobra.pop();
+  }
+  desenhar();
+  if (!maca) return terminar('Você venceu!');
+  timer = setTimeout(passo, Math.max(80, 150 - pontos / 5));
+}
+
+function alternar() {
+  if (estado === 'jogando') {
+    clearTimeout(timer);
+    mudarEstado('pausado', 'Pausado.', 'Continuar');
+  } else {
+    if (estado === 'parado') reiniciar();
+    mudarEstado('jogando', '', 'Pausar');
+    timer = setTimeout(passo, 150);
+  }
+}
+
+function virar(x, y) {
+  if (estado !== 'jogando') return;
+  const ultima = fila[fila.length - 1] || dir;
+  if ((x && ultima.x) || (y && ultima.y)) return;   // impede meia-volta
+  if (fila.length < 3) fila.push({ x, y });
+}
+
+const TECLAS = { arrowup: [0, -1], arrowdown: [0, 1], arrowleft: [-1, 0], arrowright: [1, 0],
+                 w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
+
+addEventListener('keydown', e => {
+  if (e.key === ' ' && e.target.tagName !== 'BUTTON') {
+    e.preventDefault();
+    return alternar();
+  }
+  const d = TECLAS[e.key.toLowerCase()];
+  if (!d) return;
+  e.preventDefault();
+  if (estado === 'parado') alternar();
+  virar(...d);
+});
+
+let toque;
+cv.addEventListener('pointerdown', e => toque = { x: e.clientX, y: e.clientY });
+cv.addEventListener('pointerup', e => {
+  if (!toque) return;
+  const x = e.clientX - toque.x, y = e.clientY - toque.y;
+  if (Math.max(Math.abs(x), Math.abs(y)) < 20) return;
+  Math.abs(x) > Math.abs(y) ? virar(Math.sign(x), 0) : virar(0, Math.sign(y));
+});
+
+$('botao').onclick = () => { alternar(); $('botao').blur(); };
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && estado === 'jogando') alternar();
+});
+
+reiniciar();
+</script>
+</body>
+</html>
