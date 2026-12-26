@@ -1,6 +1,6 @@
 # Jogo-da-Cobrinha
 
-O clássico jogo da cobrinha, feito com HTML, CSS e JavaScript puro, em um visual simples.
+O clássico jogo da cobrinha, feito com HTML, CSS (e um pouco de JavaScript) puro, em um visual simples.
 
 ## Sobre o projeto
 
@@ -16,8 +16,6 @@ Sou estudante de curso técnico e fiz este projeto para praticar lógica de prog
 ## Como executar
 
 Abra o arquivo `index.html` no navegador. Não precisa instalar nada.
-
-Para publicar no GitHub Pages, envie os arquivos para um repositório, abra **Settings → Pages**, escolha a branch `main` e a pasta `/root` e salve.
 
 ## Como jogar
 
@@ -44,4 +42,4 @@ Cada maçã vale 10 pontos. O jogo termina se a cobrinha bater na parede ou nela
 
 ## Autor
 
-**Seu Nome** · [GitHub](https://github.com/seu-usuario)
+**Matheus Henry** · [GitHub](https://github.com/Not-Henry)
